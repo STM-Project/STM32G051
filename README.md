@@ -114,7 +114,7 @@ ponawia zapis aktualnej nastawy po 250 ms i nadal obsługuje pozostałe peryferi
 
 | Kombinacja | Ekran |
 |---|---|
-| pin1 + pin2 | ADC/DAC (również domyślny po starcie) |
+| pin1 + pin2 | ADC/DAC |
 | pin1 + pin3 | Stacje FM, nazwa i częstotliwość, bity dzielnika |
 | pin2 + pin3 | Przykład 1 z G031: Radio krakow, symbole i prostokąty |
 | pin1 + pin4 | Przykład 2: 1234+5!, tekst zwykły i odwrócony |
@@ -142,15 +142,15 @@ przyjmuje dzielnik kroku, `0x21` dzielnik częstotliwości. Wysyłane są dwa
 bajty, najpierw młodszy, bez adresu rejestru, jak w G031. Dodano też odczyt
 16-bitowego portu przez `PCF8575_Read`. To nie jest protokół PCF8574.
 
-Wejście na ekran FM oraz każda akcja strojenia/wyboru stacji zapisują oba
-ekspandery. Pozostałe ekrany nie wysyłają nastaw syntezy. Błąd komunikacji
+Wejście na ekran FM oraz każda akcja strojenia/wyboru stacji zapisują nastawy
+FM do obu ekspanderów. Błąd komunikacji
 jest pokazany jako `PCF ERR: 20`, `21` lub oba adresy; nie zatrzymuje ADC
 ani interfejsu. Ponowne wejście na FM lub naciśnięcie klawisza FM ponawia
 zapis. Dwa zapisy I2C nie są atomowe: przy błędzie jeden ekspander może mieć
 już nową nastawę, a drugi poprzednią. Widoczna częstotliwość jest wartością
 zadaną, nie pomiarem ani potwierdzeniem działania fizycznego odbiornika.
 
-Na ekranie ręcznego sterowania pary bajtów są pokazane w HEX, starszy
+Na ekranie ręcznego sterowania pary bajtów są pokazane w HEX, młodszy
 bajt po lewej. Górny rząd kółek odpowiada adresowi `0x20`, dolny `0x21`.
 W każdym rzędzie bity biegną od 15 do 0. Pełne kółko oznacza 1, puste 0.
 Kółka służą do podglądu, a podkreślenie wskazuje wybrany bajt HEX.
@@ -159,8 +159,9 @@ a pin4 zeruje wybrany bajt. Wartość zatrzymuje się na `00` lub `FF`.
 Przytrzymanie pin1 lub pin2 przez sekundę uruchamia szybkie powtarzanie
 tak jak przy ustawianiu DAC.
 
-Edytor przechowuje własne nastawy w RAM. Po restarcie zaczynają się od
-`FF FF` dla obu układów. Wejście do edytora wpisuje nastawy ręczne, a wejście
+Po resecie OLED otwiera ekran PCF8575, a firmware wpisuje do obu układów
+bajty `63 64` (HEX) w kolejności widocznej na OLED. Edytor przechowuje
+nastawy w RAM i ponownie je wpisuje przy wejściu na ten ekran. Wejście
 na ekran FM wpisuje zapamiętane dzielniki wybranej stacji. Oba ekrany korzystają
 z tych samych fizycznych wyjść, lecz przechowują osobne nastawy. Błąd transmisji
 jest oznaczany jako `ERR` z adresem układu.

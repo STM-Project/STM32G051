@@ -79,7 +79,7 @@ static uint32_t oled_retry_tick;
 static uint8_t i2c_errors_pending;
 typedef enum { SCREEN_ADC, SCREEN_FM, SCREEN_DEMO0, SCREEN_DEMO1,
                SCREEN_DEMO2, SCREEN_DEMO3, SCREEN_INTRO, SCREEN_FACE, SCREEN_PCF } Screen;
-static Screen screen;
+static Screen screen = SCREEN_PCF;
 static uint8_t display_dirty;
 static uint8_t dac_display_dirty;
 static uint16_t adc_values[ADC_INPUT_COUNT];
@@ -87,7 +87,7 @@ static uint8_t adc_valid;
 static uint32_t pulse_hz[2];
 static uint32_t face_started;
 static uint8_t face_frame;
-static uint16_t pcf_values[2] = {0xFFFFU, 0xFFFFU};
+static uint16_t pcf_values[2] = {0x6463U, 0x6463U};
 static uint8_t pcf_byte;
 static uint8_t pcf_errors;
 
@@ -132,7 +132,7 @@ static void ServicePCFKey(uint8_t keys)
   }
 
   uint8_t chip = pcf_byte / 2U;
-  uint8_t shift = pcf_byte % 2U == 0U ? 8U : 0U;
+  uint8_t shift = (pcf_byte % 2U) * 8U;
   uint8_t value = (uint8_t)(pcf_values[chip] >> shift);
   switch (keys) {
     case 1: if (value < UINT8_MAX) ++value; break;
@@ -361,6 +361,7 @@ int main(void)
   uint8_t calibration_failed = Analog_Init();
   HAL_Delay(200);
   ServiceExternalDAC(HAL_GetTick());
+  pcf_errors = PCF8575_SetValues(pcf_values[0], pcf_values[1]);
   OLED_Init();
   if (oled_ready && calibration_failed && !i2c_errors_pending) {
     SSD1306_DispBK(oled_address, NoInvert);

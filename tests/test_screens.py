@@ -237,6 +237,18 @@ int main(void) {
   ssd1306_UpdateScreen();
   assert(pixels(0,41,22,1)==22);
   assert(pixels(0,14,128,10)>0);
+  const uint16_t startup_ports[2] = {0x6463,0x6463};
+  SSD1306_DispBK(address,NoInvert);
+  Screen_DrawPCF(startup_ports,0,0);
+  ssd1306_UpdateScreen();
+  memcpy(frames[0],frame,sizeof(frame));
+  SSD1306_DispBK(address,NoInvert);
+  SSD1306_Txt(0,23,"63",Font_11x18,NoInvert);
+  SSD1306_Txt(27,23,"64",Font_11x18,NoInvert);
+  SSD1306_Txt(79,23,"63",Font_11x18,NoInvert);
+  SSD1306_Txt(106,23,"64",Font_11x18,NoInvert);
+  ssd1306_UpdateScreen();
+  assert(memcmp(frame+3*128,frames[0]+3*128,2*128)==0);
   /* Verify that all timed face frames fit and the key poses visibly differ. */
   for (unsigned i=0; i<=40; ++i) {
     SSD1306_DispBK(address,NoInvert);
