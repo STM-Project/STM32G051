@@ -148,13 +148,15 @@ int INPUT_IsAnyPress(INPUT_PIN *in, int size){
 #define KEY_CHORD_MS 40U
 #define KEY_REPEAT_START_MS 1000U
 #define KEY_REPEAT_STEP_MS 5U
+#define KEY_LONG_PRESS_MS 1000U
 
 /* Nonblocking events: bit 0..3 = pin1..pin4. Only enabled single
- * keys repeat, and only while the original key stays down on its own. */
-uint8_t INPUT_PollPress(uint8_t repeat_mask, uint32_t *repeat_held_ms)
+ * keys repeat while held alone. For hold_key, report a tap on release
+ * or one INPUT_LONG_PRESS after the hold threshold. */
+uint8_t INPUT_PollPress(uint8_t repeat_mask, uint8_t hold_key, uint32_t *repeat_held_ms)
 {
   static uint8_t candidate, stable, armed = 1, collecting, pending;
-  static uint8_t repeat_key;
+  static uint8_t repeat_key, hold_pending;
   static uint32_t changed, started, last_event;
   static uint32_t repeat_delay;
   *repeat_held_ms = 0U;
@@ -171,9 +173,16 @@ uint8_t INPUT_PollPress(uint8_t repeat_mask, uint32_t *repeat_held_ms)
   if (candidate != stable && (uint32_t)(now - changed) >= KEY_DEBOUNCE_MS) {
     stable = candidate;
     repeat_key = 0;
+    uint8_t released_hold = hold_pending;
+    hold_pending = 0;
     if (stable == 0) {
       armed = 1;
-      if (collecting) { collecting = 0; return pending; }
+      if (released_hold || collecting) {
+        collecting = 0;
+        if (pending == hold_key && (uint32_t)(changed - started) > KEY_LONG_PRESS_MS)
+          return INPUT_LONG_PRESS;
+        return pending;
+      }
     } else if (armed) {
       if (!collecting) { collecting = 1; pending = 0; started = now; }
       pending |= stable;
@@ -185,6 +194,10 @@ uint8_t INPUT_PollPress(uint8_t repeat_mask, uint32_t *repeat_held_ms)
       (uint32_t)(now - started) >= KEY_CHORD_MS) {
     collecting = 0;
     armed = 0;
+    if (pending == stable && pending == hold_key) {
+      hold_pending = pending;
+      return 0;
+    }
     if (pending == stable && (pending & (pending - 1U)) == 0 &&
         (pending & repeat_mask) != 0) {
       repeat_key = pending;
@@ -192,6 +205,11 @@ uint8_t INPUT_PollPress(uint8_t repeat_mask, uint32_t *repeat_held_ms)
       repeat_delay = KEY_REPEAT_START_MS;
     }
     return pending;
+  }
+  if (hold_pending && raw == hold_pending &&
+      (uint32_t)(now - started) > KEY_LONG_PRESS_MS) {
+    hold_pending = 0;
+    return INPUT_LONG_PRESS;
   }
   if ((repeat_key & repeat_mask) != 0 && raw == repeat_key &&
       (uint32_t)(now - last_event) >= repeat_delay) {

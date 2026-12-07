@@ -40,7 +40,8 @@ void MX_GPIO_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 /* The hold duration is zero for events other than a repeat. */
-uint8_t INPUT_PollPress(uint8_t repeat_mask, uint32_t *repeat_held_ms);
+#define INPUT_LONG_PRESS 0x10U
+uint8_t INPUT_PollPress(uint8_t repeat_mask, uint8_t hold_key, uint32_t *repeat_held_ms);
 
 
 int  		MX_GPIO_IsPress	 		(GPIO_TypeDef const *GPIOx, uint16_t GPIO_Pin);

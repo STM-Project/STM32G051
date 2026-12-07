@@ -217,15 +217,19 @@ int main(void) {
   memcpy(frames[2],frame,sizeof(frame));
   const uint16_t ports[2] = {0x8000,0x0001};
   SSD1306_DispBK(address,NoInvert);
-  Screen_DrawPCF(ports,3,0);
+  Screen_DrawPCF(ports,3,0,NULL);
   ssd1306_UpdateScreen();
   assert(pixels(0,23,22,18)>0 && pixels(27,23,22,18)>0);
   assert(pixels(79,23,22,18)>0 && pixels(106,23,22,18)>0);
   assert(pixels(22,23,5,18)==0 && pixels(101,23,5,18)==0);
   assert(pixels(49,23,30,18)==0);
   assert(pixels(0,2,128,10)>0 && pixels(0,14,128,10)==0);
-  assert(pixels(3,49,1,1)==1 && pixels(123,49,1,1)==0);
-  assert(pixels(3,60,1,1)==0 && pixels(123,60,1,1)==1);
+  assert(pixels(3,49,1,1)==1 && pixels(124,49,1,1)==0);
+  assert(pixels(3,60,1,1)==0 && pixels(124,60,1,1)==1);
+  for (unsigned y=46; y<=57; y+=11) {
+    assert(pixels(62,y,1,7)>0 && pixels(65,y,1,7)>0);
+    assert(pixels(63,y,2,7)==0 && pixels(127,y,1,7)>0);
+  }
   /* The filled and hollow markers match Radio FM pixel for pixel. */
   for (unsigned row=0; row<7; ++row)
     for (unsigned x=0; x<16; ++x)
@@ -233,13 +237,13 @@ int main(void) {
   assert(pixels(106,41,22,1)==22);
   assert(pixels(0,53,128,4)==0 && pixels(0,63,128,1)>0);
   SSD1306_DispBK(address,NoInvert);
-  Screen_DrawPCF(ports,0,1);
+  Screen_DrawPCF(ports,0,1,NULL);
   ssd1306_UpdateScreen();
   assert(pixels(0,41,22,1)==22);
   assert(pixels(0,14,128,10)>0);
   const uint16_t startup_ports[2] = {0x6463,0x6463};
   SSD1306_DispBK(address,NoInvert);
-  Screen_DrawPCF(startup_ports,0,0);
+  Screen_DrawPCF(startup_ports,0,0,NULL);
   ssd1306_UpdateScreen();
   memcpy(frames[0],frame,sizeof(frame));
   SSD1306_DispBK(address,NoInvert);
@@ -249,6 +253,16 @@ int main(void) {
   SSD1306_Txt(106,23,"64",Font_11x18,NoInvert);
   ssd1306_UpdateScreen();
   assert(memcmp(frame+3*128,frames[0]+3*128,2*128)==0);
+  const uint32_t pcf_hz[2] = {12345,100000};
+  SSD1306_DispBK(address,NoInvert);
+  Screen_DrawPCF(startup_ports,0,0,pcf_hz);
+  ssd1306_UpdateScreen();
+  assert_text(49,52,"Hz",7,0);
+  assert_text(113,52,"Hz",7,0);
+  assert(pixels(49,44,14,8)==0 && pixels(113,44,14,8)==0);
+  assert(pixels(8,44,40,8)>0 && pixels(64,44,48,8)>0);
+  assert(pixels(8,57,40,5)>0 && pixels(64,57,48,5)>0);
+  assert(pixels(0,42,128,2)==0 && pixels(0,62,128,2)==0);
   /* Verify that all timed face frames fit and the key poses visibly differ. */
   for (unsigned i=0; i<=40; ++i) {
     SSD1306_DispBK(address,NoInvert);

@@ -104,6 +104,47 @@ void Screen_DrawI2CError(uint8_t sources)
   SSD1306_TxtMiddX(0, 40, cause, Font_7x10, NoInvert);
 }
 
+#define LARGE_FREQUENCY_HEIGHT 16U
+
+static void DrawLargeFrequencyValue(uint8_t x, uint8_t y, const char *text,
+                                    uint8_t width)
+{
+  const FontDef font = Font_11x18;
+  for (; *text; ++text, x += width) {
+    const uint16_t *glyph = font.data + (*text - ' ') * font.FontHeight;
+    for (uint8_t row = 0; row < LARGE_FREQUENCY_HEIGHT; ++row) {
+      uint8_t source_row = ((2U * row + 1U) * font.FontHeight) / (2U * LARGE_FREQUENCY_HEIGHT);
+      for (uint8_t col = 0; col < width; ++col) {
+        uint8_t source_col = ((2U * col + 1U) * font.FontWidth) / (2U * width);
+        if (glyph[source_row] & (0x8000U >> source_col))
+          ssd1306_DrawPixel(x + col, y + row, White);
+      }
+    }
+  }
+}
+
+static void DrawFrequencies(const uint32_t hz[2], uint8_t y, uint8_t large)
+{
+  char line[12];
+  for (uint8_t i = 0; i < 2U; ++i) {
+    uint8_t x = i * (SSD1306_WIDTH / 2U);
+    if (hz[i] > 99999U)
+      snprintf(line, sizeof(line), ">99999");
+    else
+      snprintf(line, sizeof(line), " %5lu", (unsigned long)hz[i]);
+    // Six 8-pixel glyphs and the original unit fit within each 64-pixel field.
+    uint8_t value_width = large ? 8U : Font_7x10.FontWidth;
+    uint8_t unit_y = y;
+    if (large) {
+      DrawLargeFrequencyValue(x, y, line, value_width);
+      unit_y += LARGE_FREQUENCY_HEIGHT - Font_7x10.FontHeight;
+    } else {
+      SSD1306_TxtCompact(x, y, line, Font_7x10);
+    }
+    SSD1306_TxtCompact(x + 6U * value_width + 1U, unit_y, "Hz", Font_7x10);
+  }
+}
+
 void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
                        const uint16_t dac[DAC_VALUE_COUNT], uint8_t selected,
                        const uint32_t hz[2])
@@ -117,15 +158,7 @@ void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
     SSD1306_TxtCompact((i % 3U) * 42U, (i / 3U) * 12U, line, Font_7x10);
   }
 
-  for (uint8_t i = 0; i < 2U; ++i) {
-    uint8_t x = i * (SSD1306_WIDTH / 2U);
-    if (hz[i] > 99999U)
-      snprintf(line, sizeof(line), ">99999");
-    else
-      snprintf(line, sizeof(line), " %5lu", (unsigned long)hz[i]);
-    SSD1306_TxtCompact(x, 26U, line, Font_7x10);
-    SSD1306_TxtCompact(x + 6U * Font_7x10.FontWidth + 1U, 26U, "Hz", Font_7x10);
-  }
+  DrawFrequencies(hz, 26U, 0U);
 
   const uint8_t margin = 2U;
   for (uint8_t i = 0; i < DAC_VALUE_COUNT; ++i) {
@@ -198,7 +231,7 @@ void Screen_DrawFace(uint8_t frame)
 
 /* USER CODE BEGIN PCF */
 void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
-                    uint8_t errors)
+                    uint8_t errors, const uint32_t hz[2])
 {
   const uint8_t byte_spacing = 27U;
   char hex[3];
@@ -210,7 +243,6 @@ void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
   }
   for (uint8_t chip = 0; chip < 2; ++chip) {
     uint8_t x = chip == 0 ? 0 : 79;
-    uint8_t y = chip == 0 ? 46 : 57;
     snprintf(hex, sizeof(hex), "%02X", (unsigned)(values[chip] & 0xFFU));
     SSD1306_Txt(x, 23, hex, Font_11x18, NoInvert);
     snprintf(hex, sizeof(hex), "%02X", (unsigned)(values[chip] >> 8));
@@ -218,12 +250,19 @@ void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
     if (chip == selected_byte / 2U)
       SSD1306_rect(x + byte_spacing * (selected_byte % 2U), 41, 22, 1);
 
+    if (hz)
+      continue;
+
+    uint8_t y = chip == 0 ? 46 : 57;
     for (uint8_t col = 0; col < 16; ++col) {
+      uint8_t bit_x = 8U * col + col / 8U;
       if ((values[chip] & (1U << (15U - col))) != 0U)
-        SSD1306_roundRect(8U * col, y, 7, 7);
+        SSD1306_roundRect(bit_x, y, 7, 7);
       else
-        SSD1306_roundFrame(8U * col, y, 7, 7);
+        SSD1306_roundFrame(bit_x, y, 7, 7);
     }
   }
+  if (hz)
+    DrawFrequencies(hz, 46U, 1U);
 }
 /* USER CODE END PCF */

@@ -155,7 +155,9 @@ bajt po lewej. Górny rząd kółek odpowiada adresowi `0x20`, dolny `0x21`.
 W każdym rzędzie bity biegną od 15 do 0. Pełne kółko oznacza 1, puste 0.
 Kółka służą do podglądu, a podkreślenie wskazuje wybrany bajt HEX.
 Pin1 zwiększa bajt o 1, pin2 zmniejsza go o 1, pin3 wybiera następny bajt,
-a pin4 zeruje wybrany bajt. Wartość zatrzymuje się na `00` lub `FF`.
+a krótkie naciśnięcie pin4 zeruje wybrany bajt po puszczeniu. Przytrzymanie
+samego pin4 przez ponad sekundę przełącza grafikę bitów na dwa bieżące
+odczyty Hz (PA0 i PB3) lub z powrotem. Wartość zatrzymuje się na `00` lub `FF`.
 Przytrzymanie pin1 lub pin2 przez sekundę uruchamia szybkie powtarzanie
 tak jak przy ustawianiu DAC.
 

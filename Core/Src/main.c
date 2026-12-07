@@ -90,6 +90,7 @@ static uint8_t face_frame;
 static uint16_t pcf_values[2] = {0x6463U, 0x6463U};
 static uint8_t pcf_byte;
 static uint8_t pcf_errors;
+static uint8_t pcf_show_frequency;
 
 
 /* USER CODE END PV */
@@ -165,7 +166,10 @@ static void DrawDisplay(void)
     case SCREEN_FM: Screen_DrawRadio(); break;
     case SCREEN_INTRO: Screen_DrawRadioIntro(); break;
     case SCREEN_FACE: Screen_DrawFace(face_frame); break;
-    case SCREEN_PCF: Screen_DrawPCF(pcf_values, pcf_byte, pcf_errors); break;
+    case SCREEN_PCF:
+      Screen_DrawPCF(pcf_values, pcf_byte, pcf_errors,
+                     pcf_show_frequency ? pulse_hz : NULL);
+      break;
     default: Screen_DrawExample((uint8_t)(screen - SCREEN_DEMO0)); break;
   }
 }
@@ -262,7 +266,13 @@ static void ServiceKeys(void)
 {
   uint32_t repeat_held_ms;
   uint8_t repeat_mask = (screen == SCREEN_ADC || screen == SCREEN_PCF) ? 3U : 0U;
-  uint8_t keys = INPUT_PollPress(repeat_mask, &repeat_held_ms);
+  uint8_t hold_key = screen == SCREEN_PCF ? 8U : 0U;
+  uint8_t keys = INPUT_PollPress(repeat_mask, hold_key, &repeat_held_ms);
+  if (keys == INPUT_LONG_PRESS) {
+    pcf_show_frequency ^= 1U;
+    display_dirty = 1;
+    return;
+  }
   if (keys == 0) return;
   if (screen == SCREEN_ADC && (keys == 1U || keys == 2U)) {
     if (!dac_selection_visible) {
@@ -396,7 +406,8 @@ int main(void)
       if (screen == SCREEN_ADC)
         display_dirty = 1;
     }
-    if (frequency_updated && screen == SCREEN_ADC)
+    if (frequency_updated && (screen == SCREEN_ADC ||
+                              (screen == SCREEN_PCF && pcf_show_frequency)))
       display_dirty = 1;
     if (screen == SCREEN_FACE) {
       uint32_t elapsed = now - face_started;

@@ -61,10 +61,10 @@ int HAL_GPIO_ReadPin(const GPIO_TypeDef *p, uint16_t pin) {
                   p == GPIOF && pin == GPIO_PIN_2 ? 8 : 0;
   return (keys & mask) ? 0 : 1;
 }
-static uint8_t repeat_mask;
+static uint8_t repeat_mask, hold_key;
 static uint32_t repeat_held_ms;
 static uint8_t poll(uint32_t t, uint8_t k) {
-  tick = t; keys = k; return INPUT_PollPress(repeat_mask, &repeat_held_ms);
+  tick = t; keys = k; return INPUT_PollPress(repeat_mask, hold_key, &repeat_held_ms);
 }
 int main(void) {
   assert(poll(0,0)==0);
@@ -121,7 +121,30 @@ int main(void) {
   assert(poll(5048,2)==2 && repeat_held_ms==0U);
   assert(poll(10008,2)==2 && repeat_held_ms==5000U);
   assert(poll(10013,2)==2 && repeat_held_ms==5005U);
-  puts("PASS: pins, debounce, rapid taps, chords, DAC-only repeat and tick wrap");
+  assert(poll(10014,0)==0); assert(poll(10022,0)==0);
+  hold_key = 8;
+  /* P4 taps fire only after a debounced release. */
+  assert(poll(10100,8)==0); assert(poll(10108,8)==0);
+  assert(poll(10148,8)==0); assert(poll(10200,0)==0);
+  assert(poll(10208,0)==8);
+  /* A continuous hold produces one event and release produces no zero action. */
+  assert(poll(10300,8)==0); assert(poll(10308,8)==0);
+  assert(poll(10348,8)==0); assert(poll(11308,8)==0);
+  assert(poll(11309,8)==INPUT_LONG_PRESS); assert(poll(12300,8)==0);
+  assert(poll(12301,0)==0); assert(poll(12309,0)==0);
+  assert(poll(12400,8)==0); assert(poll(12408,8)==0);
+  assert(poll(12448,8)==0); assert(poll(13409,8)==INPUT_LONG_PRESS);
+  assert(poll(13410,0)==0); assert(poll(13418,0)==0);
+  /* A release before the threshold stays short even after debouncing. */
+  assert(poll(13500,8)==0); assert(poll(13508,8)==0);
+  assert(poll(13548,8)==0); assert(poll(14507,0)==0);
+  assert(poll(14515,0)==8);
+  /* P4 still participates in chords. */
+  assert(poll(14600,8)==0); assert(poll(14608,8)==0);
+  assert(poll(14648,13)==0); assert(poll(14656,13)==13);
+  assert(poll(15700,13)==0);
+  assert(poll(15701,0)==0); assert(poll(15709,0)==0);
+  puts("PASS: pins, debounce, rapid taps, chords, repeat, tick wrap and P4 tap/hold");
 }
 ''')
     subprocess.run(['cc', '-std=gnu11', '-Wall', '-Wextra', '-Werror', str(out/'gpio.c'), str(out/'test.c'), '-o', str(out/'test')], check=True)
