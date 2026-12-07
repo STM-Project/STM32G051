@@ -253,16 +253,27 @@ int main(void) {
   SSD1306_Txt(106,23,"64",Font_11x18,NoInvert);
   ssd1306_UpdateScreen();
   assert(memcmp(frame+3*128,frames[0]+3*128,2*128)==0);
-  const uint32_t pcf_hz[2] = {12345,100000};
+  const uint32_t pcf_hz[2] = {123456,7890};
   SSD1306_DispBK(address,NoInvert);
   Screen_DrawPCF(startup_ports,0,0,pcf_hz);
   ssd1306_UpdateScreen();
   assert_text(49,52,"Hz",7,0);
   assert_text(113,52,"Hz",7,0);
   assert(pixels(49,44,14,8)==0 && pixels(113,44,14,8)==0);
-  assert(pixels(8,44,40,8)>0 && pixels(64,44,48,8)>0);
-  assert(pixels(8,57,40,5)>0 && pixels(64,57,48,5)>0);
+  assert(pixels(0,44,8,8)>0 && pixels(80,44,32,8)>0);
+  assert(pixels(8,57,40,5)>0 && pixels(80,57,32,5)>0);
   assert(pixels(0,42,128,2)==0 && pixels(0,62,128,2)==0);
+  const uint32_t zero_hz[2] = {0, 10010};
+  SSD1306_DispBK(address,NoInvert);
+  Screen_DrawPCF(startup_ports,0,0,zero_hz);
+  ssd1306_UpdateScreen();
+  for (unsigned y=49; y<=56; ++y) {
+    assert(pixels(41,y,1,1)==1 && pixels(46,y,1,1)==1);
+    assert(pixels(42,y,4,1)==0);
+  }
+  for (unsigned y=46; y<62; ++y)
+    for (unsigned x=0; x<4; ++x)
+      assert(pixels(40+x,y,1,1)==pixels(47-x,y,1,1));
   /* Verify that all timed face frames fit and the key poses visibly differ. */
   for (unsigned i=0; i<=40; ++i) {
     SSD1306_DispBK(address,NoInvert);

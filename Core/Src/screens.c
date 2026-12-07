@@ -109,9 +109,17 @@ void Screen_DrawI2CError(uint8_t sources)
 static void DrawLargeFrequencyValue(uint8_t x, uint8_t y, const char *text,
                                     uint8_t width)
 {
-  const FontDef font = Font_11x18;
+  // The wide font's slashed zero becomes uneven when narrowed.
+  static const uint16_t zero[LARGE_FREQUENCY_HEIGHT] = {
+    0x0000, 0x1800, 0x2400, 0x4200,
+    0x4200, 0x4200, 0x4200, 0x4200,
+    0x4200, 0x4200, 0x4200, 0x2400,
+    0x1800, 0x0000, 0x0000, 0x0000
+  };
   for (; *text; ++text, x += width) {
-    const uint16_t *glyph = font.data + (*text - ' ') * font.FontHeight;
+    const FontDef font = *text == '0' ? (FontDef){8U, LARGE_FREQUENCY_HEIGHT, zero} : Font_11x18;
+    const uint16_t *glyph = *text == '0' ? zero :
+                            font.data + (*text - ' ') * font.FontHeight;
     for (uint8_t row = 0; row < LARGE_FREQUENCY_HEIGHT; ++row) {
       uint8_t source_row = ((2U * row + 1U) * font.FontHeight) / (2U * LARGE_FREQUENCY_HEIGHT);
       for (uint8_t col = 0; col < width; ++col) {
@@ -128,10 +136,16 @@ static void DrawFrequencies(const uint32_t hz[2], uint8_t y, uint8_t large)
   char line[12];
   for (uint8_t i = 0; i < 2U; ++i) {
     uint8_t x = i * (SSD1306_WIDTH / 2U);
-    if (hz[i] > 99999U)
+    if (large) {
+      if (hz[i] > 999999U)
+        snprintf(line, sizeof(line), " >999k");
+      else
+        snprintf(line, sizeof(line), "%6lu", (unsigned long)hz[i]);
+    } else if (hz[i] > 99999U) {
       snprintf(line, sizeof(line), ">99999");
-    else
+    } else {
       snprintf(line, sizeof(line), " %5lu", (unsigned long)hz[i]);
+    }
     // Six 8-pixel glyphs and the original unit fit within each 64-pixel field.
     uint8_t value_width = large ? 8U : Font_7x10.FontWidth;
     uint8_t unit_y = y;
