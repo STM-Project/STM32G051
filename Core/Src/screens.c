@@ -104,27 +104,35 @@ void Screen_DrawI2CError(uint8_t sources)
   SSD1306_TxtMiddX(0, 40, cause, Font_7x10, NoInvert);
 }
 
-#define LARGE_FREQUENCY_HEIGHT 16U
+#define PCF_DIGIT_WIDTH 8U
+#define PCF_DIGIT_HEIGHT 12U
 
-static void DrawLargeFrequencyValue(uint8_t x, uint8_t y, const char *text,
-                                    uint8_t width)
+static void DrawPCFFrequencyValue(uint8_t x, uint8_t y, const char *text)
 {
-  // The wide font's slashed zero becomes uneven when narrowed.
-  static const uint16_t zero[LARGE_FREQUENCY_HEIGHT] = {
-    0x0000, 0x1800, 0x2400, 0x4200,
-    0x4200, 0x4200, 0x4200, 0x4200,
-    0x4200, 0x4200, 0x4200, 0x2400,
-    0x1800, 0x0000, 0x0000, 0x0000
+  // Each byte is one row in the OLED's native pixel grid.
+  static const uint8_t glyphs[][PCF_DIGIT_HEIGHT] = {
+    /* 0 */ {0x18,0x24,0x42,0x42,0x42,0x42,0x42,0x42,0x42,0x42,0x24,0x18},
+    /* 1 */ {0x08,0x18,0x28,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x3E},
+    /* 2 */ {0x3C,0x42,0x02,0x02,0x04,0x08,0x10,0x20,0x40,0x40,0x40,0x7E},
+    /* 3 */ {0x3C,0x42,0x02,0x02,0x04,0x18,0x04,0x02,0x02,0x02,0x42,0x3C},
+    /* 4 */ {0x04,0x0C,0x14,0x14,0x24,0x24,0x44,0x44,0x7E,0x04,0x04,0x04},
+    /* 5 */ {0x7E,0x40,0x40,0x40,0x40,0x7C,0x02,0x02,0x02,0x02,0x42,0x3C},
+    /* 6 */ {0x1C,0x20,0x40,0x40,0x40,0x7C,0x42,0x42,0x42,0x42,0x42,0x3C},
+    /* 7 */ {0x7E,0x02,0x02,0x04,0x04,0x08,0x08,0x10,0x10,0x20,0x20,0x20},
+    /* 8 */ {0x3C,0x42,0x42,0x42,0x42,0x3C,0x42,0x42,0x42,0x42,0x42,0x3C},
+    /* 9 */ {0x3C,0x42,0x42,0x42,0x42,0x42,0x3E,0x02,0x02,0x02,0x04,0x38},
+    /* > */ {0x00,0x00,0x40,0x20,0x10,0x08,0x10,0x20,0x40,0x00,0x00,0x00},
+    /* k */ {0x40,0x40,0x40,0x40,0x44,0x48,0x50,0x60,0x50,0x48,0x44,0x42},
   };
-  for (; *text; ++text, x += width) {
-    const FontDef font = *text == '0' ? (FontDef){8U, LARGE_FREQUENCY_HEIGHT, zero} : Font_11x18;
-    const uint16_t *glyph = *text == '0' ? zero :
-                            font.data + (*text - ' ') * font.FontHeight;
-    for (uint8_t row = 0; row < LARGE_FREQUENCY_HEIGHT; ++row) {
-      uint8_t source_row = ((2U * row + 1U) * font.FontHeight) / (2U * LARGE_FREQUENCY_HEIGHT);
-      for (uint8_t col = 0; col < width; ++col) {
-        uint8_t source_col = ((2U * col + 1U) * font.FontWidth) / (2U * width);
-        if (glyph[source_row] & (0x8000U >> source_col))
+
+  for (; *text; ++text, x += PCF_DIGIT_WIDTH) {
+    if (*text == ' ')
+      continue;
+
+    const uint8_t *glyph = glyphs[*text == '>' ? 10 : *text == 'k' ? 11 : *text - '0'];
+    for (uint8_t row = 0; row < PCF_DIGIT_HEIGHT; ++row) {
+      for (uint8_t col = 0; col < PCF_DIGIT_WIDTH; ++col) {
+        if (glyph[row] & (0x80U >> col))
           ssd1306_DrawPixel(x + col, y + row, White);
       }
     }
@@ -147,11 +155,11 @@ static void DrawFrequencies(const uint32_t hz[2], uint8_t y, uint8_t large)
       snprintf(line, sizeof(line), " %5lu", (unsigned long)hz[i]);
     }
     // Six 8-pixel glyphs and the original unit fit within each 64-pixel field.
-    uint8_t value_width = large ? 8U : Font_7x10.FontWidth;
+    uint8_t value_width = large ? PCF_DIGIT_WIDTH : Font_7x10.FontWidth;
     uint8_t unit_y = y;
     if (large) {
-      DrawLargeFrequencyValue(x, y, line, value_width);
-      unit_y += LARGE_FREQUENCY_HEIGHT - Font_7x10.FontHeight;
+      DrawPCFFrequencyValue(x, y + 1U, line);
+      unit_y += 5U;
     } else {
       SSD1306_TxtCompact(x, y, line, Font_7x10);
     }

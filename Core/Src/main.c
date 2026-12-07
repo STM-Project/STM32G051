@@ -91,8 +91,6 @@ static uint16_t pcf_values[2] = {0x6463U, 0x6463U};
 static uint8_t pcf_byte;
 static uint8_t pcf_errors;
 static uint8_t pcf_show_frequency;
-/* Temporary display values for the PCF8575 frequency view. */
-static const uint32_t pcf_preview_hz[2] = {12345U, 67890U};
 
 
 /* USER CODE END PV */
@@ -170,7 +168,7 @@ static void DrawDisplay(void)
     case SCREEN_FACE: Screen_DrawFace(face_frame); break;
     case SCREEN_PCF:
       Screen_DrawPCF(pcf_values, pcf_byte, pcf_errors,
-                     pcf_show_frequency ? pcf_preview_hz : NULL);
+                     pcf_show_frequency ? pulse_hz : NULL);
       break;
     default: Screen_DrawExample((uint8_t)(screen - SCREEN_DEMO0)); break;
   }
@@ -408,7 +406,8 @@ int main(void)
       if (screen == SCREEN_ADC)
         display_dirty = 1;
     }
-    if (frequency_updated && screen == SCREEN_ADC)
+    if (frequency_updated && (screen == SCREEN_ADC ||
+                              (screen == SCREEN_PCF && pcf_show_frequency)))
       display_dirty = 1;
     if (screen == SCREEN_FACE) {
       uint32_t elapsed = now - face_started;

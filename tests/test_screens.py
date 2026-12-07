@@ -257,9 +257,9 @@ int main(void) {
   SSD1306_DispBK(address,NoInvert);
   Screen_DrawPCF(startup_ports,0,0,pcf_hz);
   ssd1306_UpdateScreen();
-  assert_text(49,52,"Hz",7,0);
-  assert_text(113,52,"Hz",7,0);
-  assert(pixels(49,44,14,8)==0 && pixels(113,44,14,8)==0);
+  assert_text(49,51,"Hz",7,0);
+  assert_text(113,51,"Hz",7,0);
+  assert(pixels(49,44,14,7)==0 && pixels(113,44,14,7)==0);
   assert(pixels(0,44,8,8)>0 && pixels(80,44,32,8)>0);
   assert(pixels(8,57,40,5)>0 && pixels(80,57,32,5)>0);
   assert(pixels(0,42,128,2)==0 && pixels(0,62,128,2)==0);
