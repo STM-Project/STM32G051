@@ -47,6 +47,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define ADC_DISPLAY_REFRESH_MS 500U
+#define ADC_DISPLAY_AVERAGE_SAMPLES 5U
 #define DAC_DISPLAY_REFRESH_MS 125U
 #define DAC_FAST_HOLD_MS 5000U
 #define DAC_MAX_VALUE 4095U
@@ -83,6 +84,7 @@ static Screen screen = SCREEN_PCF;
 static uint8_t display_dirty;
 static uint8_t dac_display_dirty;
 static uint16_t adc_values[ADC_INPUT_COUNT];
+static uint16_t pll_adc_value;
 static uint8_t adc_valid;
 static uint32_t pulse_hz[2];
 static uint32_t face_started;
@@ -103,6 +105,33 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void ReadDisplayADC(void)
+{
+  static uint16_t history[ADC_DISPLAY_AVERAGE_SAMPLES];
+  static uint8_t next, count;
+
+  adc_valid = Analog_Read(adc_values);
+  if (!adc_valid) {
+    count = 0;
+    return;
+  }
+
+  history[next] = adc_values[2]; /* PA3: PLL voltage. */
+  next = (next + 1U) % ADC_DISPLAY_AVERAGE_SAMPLES;
+  if (count < ADC_DISPLAY_AVERAGE_SAMPLES)
+    ++count;
+
+  // Newest to oldest: weights 1, 2, 3, 4, 5 once the window is full.
+  uint32_t sum = 0;
+  uint8_t sample = next;
+  for (uint8_t weight = 1U; weight <= count; ++weight) {
+    sample = (sample + ADC_DISPLAY_AVERAGE_SAMPLES - 1U) % ADC_DISPLAY_AVERAGE_SAMPLES;
+    sum += (uint32_t)history[sample] * weight;
+  }
+  uint32_t weight_sum = count * (count + 1U) / 2U;
+  pll_adc_value = (sum + weight_sum / 2U) / weight_sum;
+}
+
 static void OLED_Failed(void)
 {
   oled_ready = 0U;
@@ -168,7 +197,7 @@ static void DrawDisplay(void)
     case SCREEN_FACE: Screen_DrawFace(face_frame); break;
     case SCREEN_PCF:
       Screen_DrawPCF(pcf_values, pcf_byte, pcf_errors,
-                     pcf_show_frequency ? pulse_hz : NULL, adc_values[2], adc_valid);
+                     pcf_show_frequency ? pulse_hz : NULL, pll_adc_value, adc_valid);
       break;
     default: Screen_DrawExample((uint8_t)(screen - SCREEN_DEMO0)); break;
   }
@@ -383,7 +412,7 @@ int main(void)
   }
   Pulse_Init();
   uint32_t adc_tick = HAL_GetTick();
-  adc_valid = Analog_Read(adc_values);
+  ReadDisplayADC();
   display_dirty = 1;
 
 
@@ -402,7 +431,7 @@ int main(void)
     uint8_t frequency_updated = Pulse_ReadHz(pulse_hz);
     if ((uint32_t)(now - adc_tick) >= ADC_DISPLAY_REFRESH_MS) {
       adc_tick = now;
-      adc_valid = Analog_Read(adc_values);
+      ReadDisplayADC();
       if (screen == SCREEN_ADC || screen == SCREEN_PCF)
         display_dirty = 1;
     }
