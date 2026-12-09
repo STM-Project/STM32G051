@@ -2,6 +2,7 @@
 #include "ssd1306.h"
 #include "radio.h"
 #include <stdio.h>
+#include <string.h>
 
 /* Four individual frames from G031 EXAMPLE_DrawTxt, now on one display.
  * The caller clears/selects the display and flushes it; no delays or I2C
@@ -107,7 +108,7 @@ void Screen_DrawI2CError(uint8_t sources)
 #define PCF_DIGIT_WIDTH 8U
 #define PCF_DIGIT_HEIGHT 12U
 
-static void DrawPCFFrequencyValue(uint8_t x, uint8_t y, const char *text)
+static void DrawPCFNumber(uint8_t x, uint8_t y, const char *text)
 {
   // Each byte is one row in the OLED's native pixel grid.
   static const uint8_t glyphs[][PCF_DIGIT_HEIGHT] = {
@@ -123,13 +124,17 @@ static void DrawPCFFrequencyValue(uint8_t x, uint8_t y, const char *text)
     /* 9 */ {0x3C,0x42,0x42,0x42,0x42,0x42,0x3E,0x02,0x02,0x02,0x04,0x38},
     /* > */ {0x00,0x00,0x40,0x20,0x10,0x08,0x10,0x20,0x40,0x00,0x00,0x00},
     /* k */ {0x40,0x40,0x40,0x40,0x44,0x48,0x50,0x60,0x50,0x48,0x44,0x42},
+    /* . */ {0,0,0,0,0,0,0,0,0,0,0x18,0x18},
+    /* - */ {0,0,0,0,0,0x3C,0,0,0,0,0,0},
   };
 
+  static const char glyph_chars[] = "0123456789>k.-";
   for (; *text; ++text, x += PCF_DIGIT_WIDTH) {
-    if (*text == ' ')
+    const char *character = strchr(glyph_chars, *text);
+    if (!character)
       continue;
 
-    const uint8_t *glyph = glyphs[*text == '>' ? 10 : *text == 'k' ? 11 : *text - '0'];
+    const uint8_t *glyph = glyphs[character - glyph_chars];
     for (uint8_t row = 0; row < PCF_DIGIT_HEIGHT; ++row) {
       for (uint8_t col = 0; col < PCF_DIGIT_WIDTH; ++col) {
         if (glyph[row] & (0x80U >> col))
@@ -158,7 +163,7 @@ static void DrawFrequencies(const uint32_t hz[2], uint8_t y, uint8_t large)
     uint8_t value_width = large ? PCF_DIGIT_WIDTH : Font_7x10.FontWidth;
     uint8_t unit_y = y;
     if (large) {
-      DrawPCFFrequencyValue(x, y + 1U, line);
+      DrawPCFNumber(x, y + 1U, line);
       unit_y += 5U;
     } else {
       SSD1306_TxtCompact(x, y, line, Font_7x10);
@@ -258,17 +263,18 @@ void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
 {
   const uint8_t byte_spacing = 27U;
   char hex[3];
-  const char title[] = "Syntezer PLL";
-  const uint8_t voltage_x = sizeof(title) * Font_7x10.FontWidth;
   char voltage[8] = "----";
   if (adc_valid) {
-    // Convert the 12-bit ADC code using the board's nominal 3.2 V reference.
-    unsigned centivolts = ((uint32_t)adc_in3 * 320U + 2047U) / 4095U;
-    snprintf(voltage, sizeof(voltage), "%u.%02u", centivolts / 100U, centivolts % 100U);
+    // The ADC sees one fifth of the input voltage. VREF+ is nominally 3.2 V.
+    uint32_t millivolts = ((uint32_t)adc_in3 * 3200U * 5U + 2047U) / 4095U;
+    snprintf(voltage, sizeof(voltage), "%u.%03u",
+             (unsigned)(millivolts / 1000U), (unsigned)(millivolts % 1000U));
   }
-  SSD1306_TxtCompact(0, 2, title, Font_7x10);
-  SSD1306_TxtCompact(voltage_x, 2, voltage, Font_7x10);
-  SSD1306_TxtCompact(voltage_x + 4U * Font_7x10.FontWidth, 2, "V", Font_7x10);
+  const uint8_t voltage_width = strlen(voltage) * PCF_DIGIT_WIDTH;
+  const uint8_t voltage_x = (SSD1306_WIDTH - voltage_width) / 2U;
+  SSD1306_TxtCompact(0, 4, "PLL", Font_7x10);
+  DrawPCFNumber(voltage_x, 2, voltage);
+  SSD1306_TxtCompact(voltage_x + voltage_width, 6, "V", Font_7x10);
   if (errors) {
     const char *message = errors == 3U ? "ERR 20/21" :
                           errors == 1U ? "ERR 20" : "ERR 21";
