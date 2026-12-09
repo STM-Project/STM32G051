@@ -253,11 +253,22 @@ void Screen_DrawFace(uint8_t frame)
 
 /* USER CODE BEGIN PCF */
 void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
-                    uint8_t errors, const uint32_t hz[2])
+                    uint8_t errors, const uint32_t hz[2],
+                    uint16_t adc_in3, uint8_t adc_valid)
 {
   const uint8_t byte_spacing = 27U;
   char hex[3];
-  SSD1306_TxtMiddBK(0, 2, SSD1306_WIDTH, 10, "Syntezer PLL", Font_7x10, NoInvert);
+  const char title[] = "Syntezer PLL";
+  const uint8_t voltage_x = sizeof(title) * Font_7x10.FontWidth;
+  char voltage[8] = "----";
+  if (adc_valid) {
+    // Convert the 12-bit ADC code using the board's nominal 3.2 V reference.
+    unsigned centivolts = ((uint32_t)adc_in3 * 320U + 2047U) / 4095U;
+    snprintf(voltage, sizeof(voltage), "%u.%02u", centivolts / 100U, centivolts % 100U);
+  }
+  SSD1306_TxtCompact(0, 2, title, Font_7x10);
+  SSD1306_TxtCompact(voltage_x, 2, voltage, Font_7x10);
+  SSD1306_TxtCompact(voltage_x + 4U * Font_7x10.FontWidth, 2, "V", Font_7x10);
   if (errors) {
     const char *message = errors == 3U ? "ERR 20/21" :
                           errors == 1U ? "ERR 20" : "ERR 21";
@@ -278,7 +289,7 @@ void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
     uint8_t y = chip == 0 ? 46 : 57;
     for (uint8_t col = 0; col < 16; ++col) {
       uint8_t bit_x = 8U * col + col / 8U;
-      if ((values[chip] & (1U << (15U - col))) != 0U)
+      if ((values[chip] & (1U << (15U - (col ^ 8U)))) != 0U)
         SSD1306_roundRect(bit_x, y, 7, 7);
       else
         SSD1306_roundFrame(bit_x, y, 7, 7);

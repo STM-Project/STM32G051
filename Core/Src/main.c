@@ -168,7 +168,7 @@ static void DrawDisplay(void)
     case SCREEN_FACE: Screen_DrawFace(face_frame); break;
     case SCREEN_PCF:
       Screen_DrawPCF(pcf_values, pcf_byte, pcf_errors,
-                     pcf_show_frequency ? pulse_hz : NULL);
+                     pcf_show_frequency ? pulse_hz : NULL, adc_values[2], adc_valid);
       break;
     default: Screen_DrawExample((uint8_t)(screen - SCREEN_DEMO0)); break;
   }
@@ -403,7 +403,7 @@ int main(void)
     if ((uint32_t)(now - adc_tick) >= ADC_DISPLAY_REFRESH_MS) {
       adc_tick = now;
       adc_valid = Analog_Read(adc_values);
-      if (screen == SCREEN_ADC)
+      if (screen == SCREEN_ADC || screen == SCREEN_PCF)
         display_dirty = 1;
     }
     if (frequency_updated && (screen == SCREEN_ADC ||

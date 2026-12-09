@@ -215,15 +215,19 @@ int main(void) {
   Screen_DrawRadio();
   ssd1306_UpdateScreen();
   memcpy(frames[2],frame,sizeof(frame));
-  const uint16_t ports[2] = {0x8000,0x0001};
+  const uint16_t ports[2] = {0x0080,0x0100};
   SSD1306_DispBK(address,NoInvert);
-  Screen_DrawPCF(ports,3,0,NULL);
+  Screen_DrawPCF(ports,3,0,NULL,2048,1);
   ssd1306_UpdateScreen();
   assert(pixels(0,23,22,18)>0 && pixels(27,23,22,18)>0);
   assert(pixels(79,23,22,18)>0 && pixels(106,23,22,18)>0);
   assert(pixels(22,23,5,18)==0 && pixels(101,23,5,18)==0);
   assert(pixels(49,23,30,18)==0);
-  assert(pixels(0,2,128,10)>0 && pixels(0,14,128,10)==0);
+  assert_text(0,2,"Syntezer PLL",7,0);
+  assert_text(91,2,"1.60",7,0);
+  assert(pixels(118,2,2,10)==0);
+  assert_text(119,2,"V",7,0);
+  assert(pixels(0,14,128,10)==0);
   assert(pixels(3,49,1,1)==1 && pixels(124,49,1,1)==0);
   assert(pixels(3,60,1,1)==0 && pixels(124,60,1,1)==1);
   for (unsigned y=46; y<=57; y+=11) {
@@ -237,13 +241,14 @@ int main(void) {
   assert(pixels(106,41,22,1)==22);
   assert(pixels(0,53,128,4)==0 && pixels(0,63,128,1)>0);
   SSD1306_DispBK(address,NoInvert);
-  Screen_DrawPCF(ports,0,1,NULL);
+  Screen_DrawPCF(ports,0,1,NULL,0,0);
   ssd1306_UpdateScreen();
+  assert_text(91,2,"----",7,0);
   assert(pixels(0,41,22,1)==22);
   assert(pixels(0,14,128,10)>0);
   const uint16_t startup_ports[2] = {0x6463,0x6463};
   SSD1306_DispBK(address,NoInvert);
-  Screen_DrawPCF(startup_ports,0,0,NULL);
+  Screen_DrawPCF(startup_ports,0,0,NULL,2048,1);
   ssd1306_UpdateScreen();
   memcpy(frames[0],frame,sizeof(frame));
   SSD1306_DispBK(address,NoInvert);
@@ -255,7 +260,7 @@ int main(void) {
   assert(memcmp(frame+3*128,frames[0]+3*128,2*128)==0);
   const uint32_t pcf_hz[2] = {123456,7890};
   SSD1306_DispBK(address,NoInvert);
-  Screen_DrawPCF(startup_ports,0,0,pcf_hz);
+  Screen_DrawPCF(startup_ports,0,0,pcf_hz,2048,1);
   ssd1306_UpdateScreen();
   assert_text(49,51,"Hz",7,0);
   assert_text(113,51,"Hz",7,0);
@@ -265,7 +270,7 @@ int main(void) {
   assert(pixels(0,42,128,2)==0 && pixels(0,62,128,2)==0);
   const uint32_t zero_hz[2] = {0, 10010};
   SSD1306_DispBK(address,NoInvert);
-  Screen_DrawPCF(startup_ports,0,0,zero_hz);
+  Screen_DrawPCF(startup_ports,0,0,zero_hz,2048,1);
   ssd1306_UpdateScreen();
   for (unsigned y=49; y<=56; ++y) {
     assert(pixels(41,y,1,1)==1 && pixels(46,y,1,1)==1);

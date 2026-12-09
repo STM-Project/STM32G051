@@ -21,7 +21,8 @@ void Screen_DrawFace(uint8_t frame);
 /* USER CODE END FACE */
 /* USER CODE BEGIN PCF */
 void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
-                    uint8_t errors, const uint32_t hz[2]);
+                    uint8_t errors, const uint32_t hz[2],
+                    uint16_t adc_in3, uint8_t adc_valid);
 /* USER CODE END PCF */
 void Screen_DrawExample(uint8_t example);
 void Screen_DrawRadio(void);
