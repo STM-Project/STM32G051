@@ -101,7 +101,8 @@ static void assert_text(unsigned x0, unsigned y0, const char *text, unsigned wid
   }
 }
 int main(void) {
-  uint16_t adc[ADC_INPUT_COUNT]={111,222,333,666,777,4095};
+  uint16_t adc[ADC_INPUT_COUNT]={0,222,2048,666,777,4095};
+  const char *voltages[ADC_INPUT_COUNT]={"0.000","0.867","8.002","2.602","3.036","16.000"};
   uint16_t dac[DAC_VALUE_COUNT]={0,4095,1234,789,2345,67};
   const uint32_t hz[][2]={{1234,25000},{0,99999},{100000,UINT32_MAX}};
   const char *labels[][2]={{"  1234"," 25000"},{"     0"," 99999"},
@@ -112,8 +113,7 @@ int main(void) {
     ssd1306_UpdateScreen();
     char line[18];
     for (unsigned i=0; i<ADC_INPUT_COUNT; ++i) {
-      snprintf(line,sizeof(line),"%4u",(unsigned)adc[i]);
-      assert_text((i%3)*42,(i/3)*12,line,7,0);
+      assert_text((i%3)*42,(i/3)*12,voltages[i],7,0);
     }
     assert_text(0,26,labels[selected%3][0],7,0);
     assert_text(64,26,labels[selected%3][1],7,0);
@@ -121,7 +121,6 @@ int main(void) {
     assert_text(43,26,"Hz",7,0);
     assert_text(107,26,"Hz",7,0);
     assert(pixels(57,26,7,10)==0 && pixels(121,26,7,10)==0);
-    assert(pixels(119,12,7,10)==0);
     for (unsigned i=0; i<DAC_VALUE_COUNT; ++i) {
       unsigned cell=(i%3)*42, y=38+(i/3)*14;
       unsigned width=7*snprintf(line,sizeof(line),"%u",(unsigned)dac[i]);
