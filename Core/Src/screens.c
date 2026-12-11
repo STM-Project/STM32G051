@@ -201,9 +201,16 @@ void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
   const uint8_t margin = 2U;
   for (uint8_t i = 0; i < DAC_VALUE_COUNT; ++i) {
     uint8_t y = 38U + (i / 3U) * 14U;
-    int digits = snprintf(line, sizeof(line), "%u", (unsigned)dac[i]);
+    // STM32 VREF+ and MCP4728 VDD are both 3.2 V.
+    const uint32_t reference_mv = 3200U;
+    uint32_t full_scale = i < INTERNAL_DAC_COUNT ? 4095U : 4096U;
+    // Convert to centivolts after the OPA197 gain of 1 + 3.3/1 = 4.3.
+    uint32_t divisor = full_scale * 100U;
+    uint32_t centivolts = ((uint32_t)dac[i] * reference_mv * 43U + divisor / 2U) / divisor;
+    int digits = snprintf(line, sizeof(line), "%u.%02u",
+                          (unsigned)(centivolts / 100U), (unsigned)(centivolts % 100U));
     uint8_t width = digits * Font_7x10.FontWidth;
-    uint8_t x = (i % 3U) * 42U + margin + 4U * Font_7x10.FontWidth - width;
+    uint8_t x = (i % 3U) * 42U + margin + 5U * Font_7x10.FontWidth - width;
     if (i == selected) {
       /* The last two rows of each digit already form the bottom margin. */
       SSD1306_rect(x - margin, y - margin, width + 2U * margin,

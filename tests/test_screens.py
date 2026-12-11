@@ -103,7 +103,8 @@ static void assert_text(unsigned x0, unsigned y0, const char *text, unsigned wid
 int main(void) {
   uint16_t adc[ADC_INPUT_COUNT]={0,222,2048,666,777,4095};
   const char *voltages[ADC_INPUT_COUNT]={" 0.000"," 0.867"," 8.002"," 2.602"," 3.036","16.000"};
-  uint16_t dac[DAC_VALUE_COUNT]={0,4095,1234,789,2345,67};
+  uint16_t dac[DAC_VALUE_COUNT]={0,4095,1234,789,2345,4095};
+  const char *dac_voltages[DAC_VALUE_COUNT]={"0.00","13.76","4.15","2.65","7.88","13.76"};
   const uint32_t hz[][2]={{1234,25000},{0,99999},{100000,UINT32_MAX}};
   const char *labels[][2]={{"  1234"," 25000"},{"     0"," 99999"},
                            {">99999",">99999"}};
@@ -111,7 +112,6 @@ int main(void) {
     SSD1306_DispBK(address,NoInvert);
     Screen_DrawAnalog(adc,1,dac,selected,hz[selected%3]);
     ssd1306_UpdateScreen();
-    char line[18];
     for (unsigned i=0; i<ADC_INPUT_COUNT; ++i) {
       assert_text((i%3)*42,(i/3)*12,voltages[i],7,0);
     }
@@ -123,17 +123,17 @@ int main(void) {
     assert(pixels(57,26,7,10)==0 && pixels(121,26,7,10)==0);
     for (unsigned i=0; i<DAC_VALUE_COUNT; ++i) {
       unsigned cell=(i%3)*42, y=38+(i/3)*14;
-      unsigned width=7*snprintf(line,sizeof(line),"%u",(unsigned)dac[i]);
-      unsigned x=cell+30-width;
+      unsigned width=7*strlen(dac_voltages[i]);
+      unsigned x=cell+37-width;
       unsigned margin=i==selected ? 2 : 0;
-      assert_text(x,y,line,7,i==selected);
+      assert_text(x,y,dac_voltages[i],7,i==selected);
       assert(pixels(x-2,y-2,width+4,2)==margin*(width+4));
       assert(pixels(x-2,y+8,width+4,2)==margin*(width+4));
       assert(pixels(x-2,y+10,width+4,2)==0);
       assert(pixels(x-2,y,2,10)==margin*10);
       assert(pixels(x+width,y,2,10)==margin*10);
       assert(pixels(cell,y-2,x-2-cell,14)==0);
-      assert(pixels(cell+32,y-2,10,14)==0);
+      assert(pixels(cell+39,y-2,3,14)==0);
     }
   }
   const char *causes[] = {"MCP4728A1", "OLED", "MCP4728A1 + OLED"};
