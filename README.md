@@ -23,7 +23,7 @@ PA13/PA14 zachowują SWD; nie są przełączane na klawisze jak w projekcie G031
 OLED SSD1306 128×64 korzysta z przeniesionych sterownika i fontów G031.
 Wykrywany jest pierwszy ekran pod adresem 7-bitowym 0x3C lub 0x3D
 (0x78/0x7A w HAL). Potrzebne są zewnętrzne pull-up na SDA/SCL do 3,3 V.
-Magistrala pracuje około 100 kHz przy PCLK=16 MHz. Brak OLED przy starcie
+Magistrala pracuje około 100 kHz przy PCLK=64 MHz. Brak OLED przy starcie
 nie zatrzymuje ADC, DAC i klawiatury. OLED pokazuje sześć pomiarów ADC,
 dwie częstotliwości w jednym wierszu (PA0 po lewej, PB3 po prawej)
 i sześć nastaw DAC. Każde pole częstotliwości mieści pięć cyfr i dopisek
@@ -45,7 +45,7 @@ Jeżeli transmisja do OLED jest niemożliwa, komunikat pojawi się po odzyskaniu
 ## ADC i DAC
 
 ADC1: 12 bitów, pięć kanałów w kolejności IN1, IN2, IN3, IN6, IN7,
-ciągła konwersja, zegar 4 MHz, próbkowanie 160,5 cyklu.
+ciągła konwersja, zegar 4 MHz (SYSCLK / 16), próbkowanie 160,5 cyklu.
 Przy starcie firmware kalibruje offset ADC przed włączeniem DMA i offset
 buforów obu kanałów DAC przed włączeniem wyjść. Jeśli kalibracja ADC
 nie powiedzie się, a ADC nadal jest w stanie bezczynności, firmware
