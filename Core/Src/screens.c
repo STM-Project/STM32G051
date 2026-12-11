@@ -172,12 +172,10 @@ static void DrawFrequencies(const uint32_t hz[2], uint8_t y, uint8_t large)
   }
 }
 
-static void FormatADCVoltage(char *text, size_t size, uint16_t code)
+static uint32_t ScaleADCVoltage(uint16_t code, uint32_t units_per_volt)
 {
   // The ADC sees one fifth of the input voltage. VREF+ is nominally 3.2 V.
-  uint32_t millivolts = ((uint32_t)code * 3200U * 5U + 2047U) / 4095U;
-  snprintf(text, size, "%u.%03u",
-           (unsigned)(millivolts / 1000U), (unsigned)(millivolts % 1000U));
+  return ((uint32_t)code * 16U * units_per_volt + 2047U) / 4095U;
 }
 
 void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
@@ -186,10 +184,13 @@ void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
 {
   char line[18];
   for (uint8_t i = 0; i < ADC_INPUT_COUNT; ++i) {
-    if (valid)
-      FormatADCVoltage(line, sizeof(line), adc[i]);
-    else
+    if (valid) {
+      uint32_t centivolts = ScaleADCVoltage(adc[i], 100U);
+      snprintf(line, sizeof(line), "%u.%02u",
+               (unsigned)(centivolts / 100U), (unsigned)(centivolts % 100U));
+    } else {
       snprintf(line, sizeof(line), "----");
+    }
     const uint8_t cell_width = 42U;
     uint8_t width = strlen(line) * Font_7x10.FontWidth;
     uint8_t x = (i % 3U) * cell_width + cell_width - width;
@@ -282,8 +283,11 @@ void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
   const uint8_t byte_spacing = 27U;
   char hex[3];
   char voltage[8] = "----";
-  if (adc_valid)
-    FormatADCVoltage(voltage, sizeof(voltage), adc_in3);
+  if (adc_valid) {
+    uint16_t millivolts = ScaleADCVoltage(adc_in3, 1000U);
+    snprintf(voltage, sizeof(voltage), "%u.%03u",
+             (unsigned)(millivolts / 1000U), (unsigned)(millivolts % 1000U));
+  }
   const uint8_t voltage_width = strlen(voltage) * PCF_DIGIT_WIDTH;
   const uint8_t voltage_x = (SSD1306_WIDTH - voltage_width) / 2U;
   SSD1306_TxtCompact(0, 4, "PLL", Font_7x10);
