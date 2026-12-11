@@ -94,7 +94,7 @@ static uint8_t face_frame;
 static uint16_t pcf_values[2] = {0x6463U, 0x6463U};
 static uint8_t pcf_byte;
 static uint8_t pcf_errors;
-static uint8_t pcf_show_frequency;
+static uint8_t pcf_show_frequency = 1U;
 
 
 /* USER CODE END PV */
