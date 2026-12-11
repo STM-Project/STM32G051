@@ -165,7 +165,9 @@ uint8_t INPUT_PollPress(uint8_t repeat_mask, uint8_t hold_key, uint32_t *repeat_
     {GPIOB, GPIO_PIN_7}, {GPIOC, GPIO_PIN_14},
     {GPIOC, GPIO_PIN_15}, {GPIOF, GPIO_PIN_2}
   };
-  for (uint8_t i = 0; i < 4; ++i)
+  /* PF2 is a button only when the loaded option bytes select GPIO mode. */
+  uint8_t pin_count = (FLASH->OPTR & FLASH_OPTR_NRST_MODE) == OB_RESET_MODE_GPIO ? 4U : 3U;
+  for (uint8_t i = 0; i < pin_count; ++i)
     if (HAL_GPIO_ReadPin(pins[i].gpio, pins[i].pin) == GPIO_PIN_RESET)
       raw |= (uint8_t)(1U << i);
   uint32_t now = HAL_GetTick();

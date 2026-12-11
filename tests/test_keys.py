@@ -17,6 +17,11 @@ with tempfile.TemporaryDirectory() as tmp:
 typedef struct { unsigned unused; } GPIO_TypeDef;
 typedef struct { unsigned Pin, Mode, Pull, Speed, Alternate; } GPIO_InitTypeDef;
 extern GPIO_TypeDef ports[4];
+typedef struct { uint32_t OPTR; } FLASH_TypeDef;
+extern FLASH_TypeDef mock_flash;
+#define FLASH (&mock_flash)
+#define FLASH_OPTR_NRST_MODE 0x18000000U
+#define OB_RESET_MODE_GPIO 0x10000000U
 #define GPIOA (&ports[0])
 #define GPIOB (&ports[1])
 #define GPIOC (&ports[2])
@@ -49,6 +54,7 @@ uint32_t HAL_GetTick(void);
 #include <assert.h>
 #include <stdio.h>
 GPIO_TypeDef ports[4];
+FLASH_TypeDef mock_flash = {OB_RESET_MODE_GPIO};
 static uint32_t tick;
 static uint8_t keys;
 uint32_t HAL_GetTick(void) { return tick; }
@@ -144,6 +150,13 @@ int main(void) {
   assert(poll(14648,13)==0); assert(poll(14656,13)==13);
   assert(poll(15700,13)==0);
   assert(poll(15701,0)==0); assert(poll(15709,0)==0);
+  mock_flash.OPTR = FLASH_OPTR_NRST_MODE;
+  assert(poll(16000,8)==0); assert(poll(16008,8)==0);
+  assert(poll(16010,12)==0); assert(poll(16018,12)==0);
+  assert(poll(16058,12)==4);
+  assert(poll(16060,8)==0); assert(poll(16068,8)==0);
+  assert(poll(16100,9)==0); assert(poll(16108,9)==0);
+  assert(poll(16148,9)==1);
   puts("PASS: pins, debounce, rapid taps, chords, repeat, tick wrap and P4 tap/hold");
 }
 ''')
