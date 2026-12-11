@@ -190,7 +190,10 @@ void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
       FormatADCVoltage(line, sizeof(line), adc[i]);
     else
       snprintf(line, sizeof(line), "----");
-    SSD1306_TxtCompact((i % 3U) * 42U, (i / 3U) * 12U, line, Font_7x10);
+    const uint8_t cell_width = 42U;
+    uint8_t width = strlen(line) * Font_7x10.FontWidth;
+    uint8_t x = (i % 3U) * cell_width + cell_width - width;
+    SSD1306_TxtCompact(x, (i / 3U) * 12U, line, Font_7x10);
   }
 
   DrawFrequencies(hz, 26U, 0U);
