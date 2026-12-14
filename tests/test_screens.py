@@ -226,8 +226,8 @@ int main(void) {
   assert(pixels(21,2,23,12)==0);
   assert(pixels(44,2,8,1)==4 && pixels(76,13,8,1)==6);
   assert(pixels(55,12,2,2)==4);
-  assert(pixels(83,2,2,12)==0);
-  assert_text(84,6,"V",7,0);
+  assert(pixels(83,2,4,12)==0);
+  assert_text(86,6,"V",7,0);
   assert(pixels(0,14,128,10)==0);
   assert(pixels(3,49,1,1)==1 && pixels(124,49,1,1)==0);
   assert(pixels(3,60,1,1)==0 && pixels(124,60,1,1)==1);
@@ -254,7 +254,7 @@ int main(void) {
   assert(pixels(40,2,8,1)==1 && pixels(48,2,8,1)==3);
   assert(pixels(59,12,2,2)==4);
   assert(pixels(64,13,8,1)==2 && pixels(72,13,8,1)==2 && pixels(80,13,8,1)==2);
-  assert_text(88,6,"V",7,0);
+  assert_text(90,6,"V",7,0);
   const uint16_t startup_ports[2] = {0x6463,0x6463};
   SSD1306_DispBK(address,NoInvert);
   Screen_DrawPCF(startup_ports,0,0,NULL,2048,1);
@@ -277,6 +277,23 @@ int main(void) {
   assert(pixels(0,44,8,8)>0 && pixels(80,44,32,8)>0);
   assert(pixels(8,57,40,5)>0 && pixels(80,57,32,5)>0);
   assert(pixels(0,42,128,2)==0 && pixels(0,62,128,2)==0);
+  const uint32_t equal_hz[2] = {957,957};
+  SSD1306_DispBK(address,NoInvert);
+  Screen_DrawPCF(startup_ports,0,0,equal_hz,2048,1);
+  ssd1306_UpdateScreen();
+  for (unsigned x=23; x<=87; x+=64) {
+    assert(pixels(x,45,41,2)==82 && pixels(x,59,41,2)==82);
+    assert(pixels(x,47,2,12)==24 && pixels(x+39,47,2,12)==24);
+    assert(pixels(x-1,45,1,16)==0);
+    assert(pixels(x+2,47,37,12)<37*12);
+    assert_text(x+26,51,"Hz",7,1);
+  }
+  const uint32_t equal_full_hz[2] = {999999,999999};
+  SSD1306_DispBK(address,NoInvert);
+  Screen_DrawPCF(startup_ports,0,0,equal_full_hz,2048,1);
+  ssd1306_UpdateScreen();
+  assert(pixels(0,45,128,2)==256 && pixels(0,59,128,2)==256);
+  assert(pixels(0,47,2,12)==24 && pixels(126,47,2,12)==24);
   const uint32_t zero_hz[2] = {0, 10010};
   SSD1306_DispBK(address,NoInvert);
   Screen_DrawPCF(startup_ports,0,0,zero_hz,2048,1);
