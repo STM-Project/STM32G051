@@ -70,12 +70,13 @@ nie blokuje konwersji. Błąd ADC/DMA powoduje pokazywanie `----` zamiast
 uznawania starych próbek za aktualne.
 
 Dwa wyjścia DAC: 12 bitów, bufor wyjściowy włączony, bez zewnętrznego
-wyzwalania. Startują od zera. Jedno naciśnięcie pin1/pin2 zmienia wybrany
-DAC o 1, z ograniczeniem 0–4095. Jeśli klawisz pozostaje wciśnięty przez
-sekundę po pierwszej zmianie, kolejne kroki o 1 są wykonywane co około 5 ms,
-zależnie od czasu obsługi OLED. Po przytrzymaniu przycisku przez ponad 5 s
-krok DAC wzrasta do 10, z ograniczeniem do 0–4095. Zwolnienie przycisku
-kończy powtarzanie.
+wyzwalania. Startują od zera. Każde naciśnięcie pin1/pin2 zmienia
+wskazanie wybranego DAC o 0,01 V w zakresie 0,00–13,76 V. Wskazanie
+odpowiada nominalnemu wyjściu OPA197 przy wzmocnieniu 4,3× i napięciu
+odniesienia 3,2 V. Firmware dobiera najbliższy kod DAC. Po sekundzie
+przytrzymania kolejne kroki następują co około 5 ms, zależnie od czasu
+obsługi OLED. Po ponad 5 s przytrzymania firmware zmienia kod DAC
+o 10 na krok. Zwolnienie przycisku kończy powtarzanie.
 Pin3 przechodzi przez sześć kanałów i stan bez zaznaczenia.
 Pin4 zeruje wybrany kanał. Klawisze mają 8 ms
 eliminacji drgań i 40 ms na zebranie kombinacji. Krótki nacisk jest
