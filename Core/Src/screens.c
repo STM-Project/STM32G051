@@ -147,7 +147,6 @@ static void DrawPCFNumber(uint8_t x, uint8_t y, const char *text)
 static void DrawFrequencies(const uint32_t hz[2], uint8_t y, uint8_t large)
 {
   char line[12];
-  const uint8_t highlight = large && hz[0] == hz[1];
   for (uint8_t i = 0; i < 2U; ++i) {
     uint8_t x = i * (SSD1306_WIDTH / 2U);
     if (large) {
@@ -164,28 +163,12 @@ static void DrawFrequencies(const uint32_t hz[2], uint8_t y, uint8_t large)
     uint8_t value_width = large ? PCF_DIGIT_WIDTH : Font_7x10.FontWidth;
     uint8_t unit_y = y;
     if (large) {
-      uint8_t number_x = x;
-      if (highlight) {
-        uint8_t leading_width = strspn(line, " ") * PCF_DIGIT_WIDTH;
-        uint8_t left = x + leading_width;
-        /* The first glyph has at least one blank column. Make room for
-           the second margin pixel when all six character cells are used. */
-        if (leading_width == 0U)
-          ++number_x;
-        else
-          --left;
-        SSD1306_rect(left, y - 1U, x + SSD1306_WIDTH / 2U - left,
-                     PCF_DIGIT_HEIGHT + 4U);
-        ssd1306_InvertColors();
-      }
-      DrawPCFNumber(number_x, y + 1U, line);
+      DrawPCFNumber(x, y + 1U, line);
       unit_y += 5U;
     } else {
       SSD1306_TxtCompact(x, y, line, Font_7x10);
     }
     SSD1306_TxtCompact(x + 6U * value_width + 1U, unit_y, "Hz", Font_7x10);
-    if (highlight)
-      ssd1306_InvertColors();
   }
 }
 
