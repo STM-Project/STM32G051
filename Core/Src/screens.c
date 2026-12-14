@@ -147,7 +147,7 @@ static void DrawPCFNumber(uint8_t x, uint8_t y, const char *text)
 static void DrawFrequencies(const uint32_t hz[2], uint8_t y, uint8_t large)
 {
   char line[12];
-  const uint8_t highlight = large && hz[0] == hz[1];
+  const uint8_t highlight = large && hz[0] != 0U && hz[0] == hz[1];
   for (uint8_t i = 0; i < 2U; ++i) {
     uint8_t x = i * (SSD1306_WIDTH / 2U);
     if (large) {
@@ -200,6 +200,9 @@ void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
                        const uint32_t hz[2])
 {
   char line[18];
+  const uint8_t cell_width = 42U;
+  const uint8_t margin = 2U;
+  const uint8_t column_end = margin + 5U * Font_7x10.FontWidth;
   for (uint8_t i = 0; i < ADC_INPUT_COUNT; ++i) {
     if (valid) {
       uint32_t centivolts = ScaleADCVoltage(adc[i], 100U);
@@ -208,15 +211,13 @@ void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
     } else {
       snprintf(line, sizeof(line), "----");
     }
-    const uint8_t cell_width = 42U;
     uint8_t width = strlen(line) * Font_7x10.FontWidth;
-    uint8_t x = (i % 3U) * cell_width + cell_width - width;
+    uint8_t x = (i % 3U) * cell_width + column_end - width;
     SSD1306_TxtCompact(x, (i / 3U) * 12U, line, Font_7x10);
   }
 
   DrawFrequencies(hz, 26U, 0U);
 
-  const uint8_t margin = 2U;
   for (uint8_t i = 0; i < DAC_VALUE_COUNT; ++i) {
     uint8_t y = 38U + (i / 3U) * 14U;
     // STM32 VREF+ and MCP4728 VDD are both 3.2 V.
@@ -228,7 +229,7 @@ void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
     int digits = snprintf(line, sizeof(line), "%u.%02u",
                           (unsigned)(centivolts / 100U), (unsigned)(centivolts % 100U));
     uint8_t width = digits * Font_7x10.FontWidth;
-    uint8_t x = (i % 3U) * 42U + margin + 5U * Font_7x10.FontWidth - width;
+    uint8_t x = (i % 3U) * cell_width + column_end - width;
     if (i == selected) {
       /* The last two rows of each digit already form the bottom margin. */
       SSD1306_rect(x - margin, y - margin, width + 2U * margin,

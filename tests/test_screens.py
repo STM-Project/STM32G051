@@ -102,7 +102,7 @@ static void assert_text(unsigned x0, unsigned y0, const char *text, unsigned wid
 }
 int main(void) {
   uint16_t adc[ADC_INPUT_COUNT]={0,222,2048,666,777,4095};
-  const char *voltages[ADC_INPUT_COUNT]={"  0.00","  0.87","  8.00","  2.60","  3.04"," 16.00"};
+  const char *voltages[ADC_INPUT_COUNT]={"0.00","0.87","8.00","2.60","3.04","16.00"};
   uint16_t dac[DAC_VALUE_COUNT]={0,4095,1234,789,2345,4095};
   const char *dac_voltages[DAC_VALUE_COUNT]={"0.00","13.76","4.15","2.65","7.88","13.76"};
   const uint32_t hz[][2]={{1234,25000},{0,99999},{100000,UINT32_MAX}};
@@ -113,7 +113,8 @@ int main(void) {
     Screen_DrawAnalog(adc,1,dac,selected,hz[selected%3]);
     ssd1306_UpdateScreen();
     for (unsigned i=0; i<ADC_INPUT_COUNT; ++i) {
-      assert_text((i%3)*42,(i/3)*12,voltages[i],7,0);
+      unsigned x=(i%3)*42+37-7*strlen(voltages[i]);
+      assert_text(x,(i/3)*12,voltages[i],7,0);
     }
     assert_text(0,26,labels[selected%3][0],7,0);
     assert_text(64,26,labels[selected%3][1],7,0);
@@ -294,6 +295,13 @@ int main(void) {
   ssd1306_UpdateScreen();
   assert(pixels(0,45,128,2)==256 && pixels(0,59,128,2)==256);
   assert(pixels(0,47,2,12)==24 && pixels(126,47,2,12)==24);
+  const uint32_t both_zero_hz[2] = {0,0};
+  SSD1306_DispBK(address,NoInvert);
+  Screen_DrawPCF(startup_ports,0,0,both_zero_hz,0,1);
+  ssd1306_UpdateScreen();
+  assert(pixels(0,45,128,2)==0 && pixels(0,59,128,2)==0);
+  assert_text(49,51,"Hz",7,0);
+  assert_text(113,51,"Hz",7,0);
   const uint32_t zero_hz[2] = {0, 10010};
   SSD1306_DispBK(address,NoInvert);
   Screen_DrawPCF(startup_ports,0,0,zero_hz,2048,1);
