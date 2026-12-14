@@ -5,11 +5,6 @@
 #include "mcp4728.h"
 /* USER CODE BEGIN MEASUREMENTS */
 #define DAC_VALUE_COUNT (INTERNAL_DAC_COUNT + MCP4728_CHANNEL_COUNT)
-#define DAC_MAX_VALUE 4095U
-/* 3.2 V reference with the OPA197 gain of 1 + 3.3/1 = 4.3. */
-#define DAC_MAX_CENTIVOLTS 1376U
-uint16_t Screen_DACCentivolts(uint8_t channel, uint16_t code);
-uint16_t Screen_DACCode(uint8_t channel, uint16_t centivolts);
 enum {
   SCREEN_I2C_ERROR_MCP = 1U << 0,
   SCREEN_I2C_ERROR_OLED = 1U << 1

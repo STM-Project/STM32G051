@@ -101,14 +101,6 @@ static void assert_text(unsigned x0, unsigned y0, const char *text, unsigned wid
   }
 }
 int main(void) {
-  for (uint8_t channel=0; channel<DAC_VALUE_COUNT; ++channel) {
-    for (uint16_t cv=0; cv<=DAC_MAX_CENTIVOLTS; ++cv) {
-      uint16_t code = Screen_DACCode(channel,cv);
-      assert(code<=DAC_MAX_VALUE && Screen_DACCentivolts(channel,code)==cv);
-    }
-    assert(Screen_DACCode(channel,0)==0);
-    assert(Screen_DACCode(channel,DAC_MAX_CENTIVOLTS)==DAC_MAX_VALUE);
-  }
   uint16_t adc[ADC_INPUT_COUNT]={0,222,2048,666,777,4095};
   const char *voltages[ADC_INPUT_COUNT]={"  0.00","  0.87","  8.00","  2.60","  3.04"," 16.00"};
   uint16_t dac[DAC_VALUE_COUNT]={0,4095,1234,789,2345,4095};

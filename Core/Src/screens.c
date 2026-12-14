@@ -178,22 +178,6 @@ static uint32_t ScaleADCVoltage(uint16_t code, uint32_t units_per_volt)
   return ((uint32_t)code * 16U * units_per_volt + 2047U) / 4095U;
 }
 
-uint16_t Screen_DACCentivolts(uint8_t channel, uint16_t code)
-{
-  uint32_t full_scale = channel < INTERNAL_DAC_COUNT ? 4095U : 4096U;
-  return ((uint32_t)code * DAC_MAX_CENTIVOLTS + full_scale / 2U) / full_scale;
-}
-
-uint16_t Screen_DACCode(uint8_t channel, uint16_t centivolts)
-{
-  if (centivolts >= DAC_MAX_CENTIVOLTS)
-    return DAC_MAX_VALUE;
-
-  uint32_t full_scale = channel < INTERNAL_DAC_COUNT ? 4095U : 4096U;
-  return ((uint32_t)centivolts * full_scale + DAC_MAX_CENTIVOLTS / 2U) /
-         DAC_MAX_CENTIVOLTS;
-}
-
 void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
                        const uint16_t dac[DAC_VALUE_COUNT], uint8_t selected,
                        const uint32_t hz[2])
@@ -218,7 +202,12 @@ void Screen_DrawAnalog(const uint16_t adc[ADC_INPUT_COUNT], uint8_t valid,
   const uint8_t margin = 2U;
   for (uint8_t i = 0; i < DAC_VALUE_COUNT; ++i) {
     uint8_t y = 38U + (i / 3U) * 14U;
-    uint16_t centivolts = Screen_DACCentivolts(i, dac[i]);
+    // STM32 VREF+ and MCP4728 VDD are both 3.2 V.
+    const uint32_t reference_mv = 3200U;
+    uint32_t full_scale = i < INTERNAL_DAC_COUNT ? 4095U : 4096U;
+    // Convert to centivolts after the OPA197 gain of 1 + 3.3/1 = 4.3.
+    uint32_t divisor = full_scale * 100U;
+    uint32_t centivolts = ((uint32_t)dac[i] * reference_mv * 43U + divisor / 2U) / divisor;
     int digits = snprintf(line, sizeof(line), "%u.%02u",
                           (unsigned)(centivolts / 100U), (unsigned)(centivolts % 100U));
     uint8_t width = digits * Font_7x10.FontWidth;

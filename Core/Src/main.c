@@ -51,6 +51,7 @@
 #define PLL_ADC_AVERAGE_SAMPLES 10U
 #define DAC_DISPLAY_REFRESH_MS 125U
 #define DAC_FAST_HOLD_MS 5000U
+#define DAC_MAX_VALUE 4095U
 #define DAC_RETRY_MS 250U
 #define OLED_RETRY_MS 250U
 #define I2C_WARNING_MS 2000U
@@ -310,24 +311,13 @@ static void ServiceKeys(void)
       dac_selection_visible = 1U;
       display_dirty = 1U;
     }
+    uint16_t step = repeat_held_ms > DAC_FAST_HOLD_MS ? 10U : 1U;
     uint16_t current = dac_value[selected_dac];
     uint16_t value;
-    if (repeat_held_ms > DAC_FAST_HOLD_MS) {
-      const uint16_t step = 10U;
-      if (keys == 1U)
-        value = current > DAC_MAX_VALUE - step ? DAC_MAX_VALUE : current + step;
-      else
-        value = current < step ? 0U : current - step;
-    } else {
-      uint16_t centivolts = Screen_DACCentivolts(selected_dac, current);
-      if (keys == 1U && centivolts < DAC_MAX_CENTIVOLTS)
-        ++centivolts;
-      else if (keys == 2U && centivolts > 0U)
-        --centivolts;
-      else
-        return;
-      value = Screen_DACCode(selected_dac, centivolts);
-    }
+    if (keys == 1U)
+      value = current > DAC_MAX_VALUE - step ? DAC_MAX_VALUE : current + step;
+    else
+      value = current < step ? 0U : current - step;
     if (value == current)
       return;
     SetSelectedDAC(value);
