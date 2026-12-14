@@ -320,7 +320,7 @@ void Screen_DrawPCF(const uint16_t values[2], uint8_t selected_byte,
   const uint8_t voltage_x = (SSD1306_WIDTH - voltage_width) / 2U;
   SSD1306_TxtCompact(0, 4, "PLL", Font_7x10);
   DrawPCFNumber(voltage_x, 2, voltage);
-  SSD1306_TxtCompact(voltage_x + voltage_width + 2U, 6, "V", Font_7x10);
+  SSD1306_TxtCompact(voltage_x + voltage_width, 6, "V", Font_7x10);
   if (errors) {
     const char *message = errors == 3U ? "ERR 20/21" :
                           errors == 1U ? "ERR 20" : "ERR 21";

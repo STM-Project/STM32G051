@@ -234,8 +234,8 @@ int main(void) {
   assert(pixels(21,2,23,12)==0);
   assert(pixels(44,2,8,1)==4 && pixels(76,13,8,1)==6);
   assert(pixels(55,12,2,2)==4);
-  assert(pixels(83,2,4,12)==0);
-  assert_text(86,6,"V",7,0);
+  assert(pixels(83,2,2,12)==0);
+  assert_text(84,6,"V",7,0);
   assert(pixels(0,14,128,10)==0);
   assert(pixels(3,49,1,1)==1 && pixels(124,49,1,1)==0);
   assert(pixels(3,60,1,1)==0 && pixels(124,60,1,1)==1);
@@ -262,7 +262,7 @@ int main(void) {
   assert(pixels(40,2,8,1)==1 && pixels(48,2,8,1)==3);
   assert(pixels(59,12,2,2)==4);
   assert(pixels(64,13,8,1)==2 && pixels(72,13,8,1)==2 && pixels(80,13,8,1)==2);
-  assert_text(90,6,"V",7,0);
+  assert_text(88,6,"V",7,0);
   const uint16_t startup_ports[2] = {0x6463,0x6463};
   SSD1306_DispBK(address,NoInvert);
   Screen_DrawPCF(startup_ports,0,0,NULL,2048,1);
