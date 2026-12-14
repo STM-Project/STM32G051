@@ -186,8 +186,10 @@ python3 tests/test_adc_dma.py
 python3 tests/test_regeneration.py
 ```
 
-Wyniki: `build/STM32G051.elf`, `.hex`, `.bin`, `.map`. Makefile obsługuje
-zależności nagłówków i nie zmienia zapisanych w repozytorium plików Debug.
+Wyniki Makefile: `build/STM32G051.elf`, `.hex`, `.bin`, `.map`.
+STM32CubeIDE generuje własny plik `Debug/STM32G051.elf` podczas budowania
+konfiguracji Debug. Po aktualizacji projektu użyj `Project → Clean`,
+a następnie `Build Project`, żeby przebudować firmware z aktualnych źródeł.
 Sprawdzono GCC 14.2.1. Test hostowy wykonuje rzeczywisty kod GPIO z atrapą HAL:
 mapowanie czterech pinów, drgania, przytrzymanie, zwolnienie, kombinacje,
 szybkie powtarzanie DAC i przepełnienie licznika czasu. Test radia sprawdza
